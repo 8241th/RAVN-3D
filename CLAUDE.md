@@ -6,23 +6,30 @@
 - **Otomatik Kayıt:** Verdiğim her görevi tamamladığında değişiklikleri doğrudan `RAVN-3D` deposuna kaydet (commit).
 - **Dil:** Tüm kullanıcı arayüzü, butonlar, bildirimler ve PDF çıktıları %100 **Türkçe** olacak.
 
-## 2. Marka ve Görsel Kimlik
+## 2. Marka, Görsel Kimlik ve Sistemli UI/UX Kuralları
 - **Uygulama Adı:** RAVN (Atölye İçi 3D Kanal Harf Tasarım, Slicer & Teklif PWA)
-- **Mevcut Görseller (Ana Dizinde):** 
-  - Header logosu: `Marka ismi+logosu.png`
-  - PWA / Uygulama ikonu: `Marka rgb .png`
-  - Sadece yazı: `Marka ismi.png`
-- **Referans Dosya:** Repodaki `referans:eski-ases.html` dosyasındaki fiyatlandırma, maliyet kalemleri ve 3D/slicer mantığını temel al.
-- **Renk Paleti:** Koyu CAD/Slicer teması. Ana arka plan `#12161d`, paneller `#1b222c`, kenarlıklar `#2a3441`, ana vurgu `#00e5ff` (neon turkuaz), ikincil vurgu `#b400ff`.
+- **Mevcut Referans Dosyalar ve Görseller (Ana Dizinde):**
+  - Referans Kodlar: Repodaki `Studyo3d` ve `ASES` (`referans:eski-ases.html` vb.) dosyalarındaki tüm çalışan 3D harf, slicer ve fiyatlandırma mantıklarını temel al ve RAVN çatısı altında tek bütün haline getir.
+  - Header logosu: `Marka ismi+logosu.png` | PWA ikonu: `Marka rgb .png` | Yazı: `Marka ismi.png`
+- **Renk Paleti:** Koyu CAD/Slicer teması. Ana arka plan `#12161d`, kart zemini `#1b222c`, iç grup kutuları `#151b23`, kenarlıklar `#2a3441`, ana vurgu `#00e5ff`, ikincil vurgu `#b400ff`.
+- **İkonlu Sistemli Kart Mimarisi:** Arayüzü asla karmaşık alt alta yığma. Her modülü ve ayar grubunu anlaşılır vektör ikonları (Lucide/SVG) ile desteklenmiş temiz, sınırları belirgin kartlar (UI Cards) halinde grupla.
+- **Akıllı Sayısal Giriş & Slider:** Tüm sayısal kutularda mobilde doğrudan rakam klavyesi açılması için `inputmode="decimal"` kullan ve her sayısal kutunun hemen altına dokunmatik uyumlu ince bir kaydırma çubuğu (slider) ekle.
 
-## 3. Teknik Mimari ve Veritabanı (Supabase)
-- **Veritabanı:** Proje Supabase bağdaştırıcısına bağlıdır. Kullanıcı girişleri, atölye personeli rolleri (`yonetici`, `operator`) ve geçmiş müşteri işleri (`jobs` tablosu) Supabase üzerinde tutulacak ve tüm cihazlarda (Telefon, Tablet, PC) anlık senkronize çalışacak.
-- **Arayüz (Responsive):** 
-  - PC/Tablet (Yatay): Sol panel (Harf/Gövde ayarları), Orta (Tam boy 3D Three.js sahnesi + sağ altta View Cube + 175 cm İnsan/Cetvel referansı), Sağ panel (Canlı gramaj, süre ve maliyet).
-  - Telefon (Dikey): Tam ekran 3D sahne + altta sabit 4 sekme (`Tasarım`, `Tabla`, `Teklif`, `İşlerim`) ve yukarı kaydırılabilir çekmece (bottom-sheet).
+## 3. Teknik Mimari, Önizleme Oranı ve Veritabanı (Supabase)
+- **Veritabanı:** Supabase bağdaştırıcısı ile `profiles` (PIN girişi, `yonetici`/`operator` rolleri) ve `jobs` (geçmiş müşteri işleri, tasarım JSON, durum) tabloları tüm cihazlarda (Telefon, Tablet, PC) anlık senkronize çalışacak.
+- **Ekran & Önizleme Dengesi:**
+  - 3D Önizleme sahnesi ne tüm ekranı boğacak kadar büyük ne de detayı kaybettirecek kadar küçük olmalı (Mobilde ekranın üst %50-%55'i sahne, alt %45-%50'si sekmeli kart paneli; PC'de sol ayar kartları, orta dengeli 3D sahne, sağ canlı özet).
+  - **Kamera & Görünüm Kontrolleri:** Sağ altta 3D **View Cube** (Ön, Arka, Sağ, Sol, Üst, Alt ve köşelerde **Çapraz/İzometrik** bakışlar) + sahnenin hemen altında tek dokunuşluk hızlı bakış ve görünüm modları çubuğu.
 
 ## 4. Çekirdek Modüller (Sırayla Kurulacak)
-1. **Faz 1:** Supabase `profiles` & `jobs` tabloları, atölye PIN giriş ekranı ve RAVN ana arayüz iskeleti.
-2. **Faz 2:** 3D Sahne (View Cube + 175 cm İnsan/Cetvel referansı) ve Çoklu Tabla (OrcaSlicer tarzı plaka dizimi, bölme, gramaj ve süre hesabı).
-3. **Faz 3:** ASES Maliyet Hesaplayıcı + Web Share API (`navigator.share` ile WhatsApp/Telegram/Mail PDF paylaşımı).
-4. **Faz 4:** Müşteri Vitrini (Duvar fotoğrafı üzerine 3D önizleme + Onayla/Değişiklik İste formu).
+1. **Faz 1 (Altyapı & Sistemli UI):** 
+   - Supabase `profiles` & `jobs` tabloları, atölye PIN giriş ekranı, ikonlu kart/slider yapısına sahip RAVN arayüz iskeleti ve geçmiş işler arşivi.
+2. **Faz 2 (Gelişmiş 3D Harf, Neon LED & Slicer Motoru - `Studyo3d` Entegrasyonu):** 
+   - **Dosya & Tipografi:** `.SVG`, `.STL` ve `.3MF` dosya yükleme; tabelacılıkta en çok kullanılan fontlar (Montserrat, Bebas Neue, Roboto, Futura/Poppins, Archivo Black, Oswald vb.) + özel `.ttf/.otf` font yükleme.
+   - **Gövde & Neon Sistemi:** Farklı gövde tipleri (Düz, Çerçevesiz/Trimless, Tırnaklı/Rebate, Ters Işık/Halo-lit), hazır **Neon LED** şerit/modül sistemi (otomatik kanal oluşturma, LED adedi ve trafo hesabı).
+   - **Çok Renkli Yan Bant & Görünüm Modları:** Yan bantları (return) yükseklik veya segment bazlı çok renkli yapabilme; tek tıkla **Katman Görünümü (Layer Preview)**, **Duvar/Kesit Görünümü (Wall Cross-Section)**, **Gece/Gündüz Işık Modu** ve **175 cm İnsan/Cetvel** ölçek referansı.
+   - **Çoklu Tabla (Slicer):** OrcaSlicer tarzı plaka dizimi (`+ Plaka`), oto-dizme, büyük harfleri geçme pimli bölme, filament gramajı/rulo yüzdesi ve baskı süresi hesabı + ön pleksi DXF/SVG çıkışı.
+3. **Faz 3 (ASES Maliyet & Çoklu Para Birimi Teklif):** 
+   - ASES maliyet motoru + **Para Birimi Seçici (`TRY ₺`, `USD $`, `EUR €`)** + Web Share API (`navigator.share` ile WhatsApp/Telegram/Mail PDF teklif ve 1:1 Montaj Şablonu paylaşımı).
+4. **Faz 4 (Müşteri Vitrini & Duvar Montaj Önizleme):** 
+   - Paylaşılan linkte salt-okunur 3D görünüm (Gece/Gündüz geçişli), müşterinin kendi dükkan/duvar fotoğrafını yükleyip üzerine 3D harfi yerleştirme (mockup) ve altta "Onayla / Değişiklik İste" formu.
