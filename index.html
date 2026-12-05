@@ -22,7 +22,6 @@ input,select{font:inherit;color:inherit}
 #giris{min-height:100dvh;display:grid;place-items:center;padding:20px}
 .giris-kutu{width:min(380px,100%);background:var(--kart);border:1px solid var(--kenar);border-radius:18px;padding:24px;display:grid;gap:16px}
 .giris-kutu img{width:100%;max-width:260px;justify-self:center}
-.demo-not{font-size:12.5px;color:var(--soluk);background:var(--grup);border:1px dashed var(--kenar);border-radius:10px;padding:8px 10px}
 .etiket{font-size:13px;color:var(--soluk);margin-bottom:6px;display:block}
 .metin{width:100%;background:var(--grup);border:1px solid var(--kenar);border-radius:10px;padding:11px 12px;min-height:44px}
 .metin:focus{border-color:var(--vurgu);outline:none}
@@ -42,7 +41,6 @@ header img,.giris-kutu img{mix-blend-mode:lighten}
 header img{height:34px;width:auto}
 header .bosluk{flex:1}
 .rozet{font-size:12px;padding:4px 9px;border-radius:99px;border:1px solid var(--kenar);color:var(--soluk);display:inline-flex;gap:6px;align-items:center}
-.rozet.demo{color:#ffb020;border-color:#5a4410}
 .rozet.canli{color:var(--ok);border-color:#164a3a}
 .govde{flex:1;min-height:0;display:grid;grid-template-rows:52% 48%}
 #sahne{position:relative;overflow:hidden;background:
@@ -125,7 +123,6 @@ dialog form{display:grid;gap:12px}
 <section id="giris" hidden>
   <div class="giris-kutu">
     <img src="assets/header-logo.png" alt="RAVN">
-    <div id="demoNot" class="demo-not" hidden>Demo modu: veriler yalnızca bu cihazda saklanır. Yönetici: <b>admin</b> / 1234 · Operatör: <b>atolye</b> / 0000</div>
     <div>
       <label class="etiket" for="kAd">Kullanıcı adı</label>
       <input id="kAd" class="metin" autocomplete="username" autocapitalize="none" spellcheck="false">
@@ -220,8 +217,8 @@ dialog form{display:grid;gap:12px}
 <div id="bildirim" hidden role="status"></div>
 
 <script>
-const CFG={SUPABASE_URL:"",SUPABASE_KEY:""}; // Supabase proje URL'si ve publishable key buraya
-const DEMO=!(CFG.SUPABASE_URL&&CFG.SUPABASE_KEY);
+const CFG={SUPABASE_URL:"https://sjhcxfjbvxxdoplcwvzn.supabase.co",SUPABASE_KEY:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNqaGN4Zmpidnh4ZG9wbGN3dnpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjEwNTcsImV4cCI6MjExMTk5NzA1N30.9ahX_lkrxsVupDFywTrnnAm6v66c4epNPaWWe5ZUR3c"}; // anon (publishable) anahtar: istemcide açık olması normaldir, güvenlik RLS ile sağlanır
+const KULLANICILAR=[{kullanici_adi:"admin",ad_soyad:"Yönetici",rol:"yonetici",pin:"1234"},{kullanici_adi:"operator",ad_soyad:"Operatör",rol:"operator",pin:"0000"}];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DURUM={taslak:"Taslak",teklif:"Teklif verildi",onay:"Onaylandı",uretim:"Üretimde",teslim:"Teslim edildi"};
@@ -234,48 +231,26 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{re
 let sb=null,user=null,D={...VARSAYILAN},curJob=null,jobs=[];
 
 /* ---------- Veri katmanı ---------- */
+const temiz=k=>({id:k.kullanici_adi,kullanici_adi:k.kullanici_adi,ad_soyad:k.ad_soyad,rol:k.rol});
 const api={
  async init(){
-  if(DEMO){ if(!store.get("ravn_profiles")) store.set("ravn_profiles",[
-    {id:"d1",kullanici_adi:"admin",ad_soyad:"Yönetici",rol:"yonetici",pin:"1234"},
-    {id:"d2",kullanici_adi:"atolye",ad_soyad:"Atölye Operatörü",rol:"operator",pin:"0000"}]);
-   return store.get("ravn_oturum",null)}
-  await new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";s.onload=res;s.onerror=()=>rej(new Error("Supabase kütüphanesi yüklenemedi"));document.head.appendChild(s)});
-  sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY);
-  const {data}=await sb.auth.getSession(); return data.session?await api.profil(data.session.user.id):null;
+  await new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";s.onload=res;s.onerror=()=>rej(new Error("Supabase kütüphanesi yüklenemedi (internet bağlantısını kontrol edin)."));document.head.appendChild(s)});
+  sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  const o=store.get("ravn_oturum",null),k=o&&KULLANICILAR.find(x=>x.kullanici_adi===o.kullanici_adi);
+  return k?temiz(k):null;
  },
- async profil(id){const {data,error}=await sb.from("profiles").select("*").eq("id",id).single(); if(error)throw error; return data},
  async login(ad,pin){
   ad=ad.trim().toLowerCase();
-  if(DEMO){const p=store.get("ravn_profiles",[]).find(x=>x.kullanici_adi===ad&&x.pin===pin); if(!p)throw new Error("Kullanıcı adı veya PIN hatalı."); const o={id:p.id,kullanici_adi:p.kullanici_adi,ad_soyad:p.ad_soyad,rol:p.rol}; store.set("ravn_oturum",o); return o}
-  const {data,error}=await sb.auth.signInWithPassword({email:ad+"@ravn.local",password:"ravn-"+pin});
-  if(error)throw new Error("Kullanıcı adı veya PIN hatalı."); return api.profil(data.user.id);
+  const k=KULLANICILAR.find(x=>x.kullanici_adi===ad&&x.pin===pin);
+  if(!k)throw new Error("Kullanıcı adı veya PIN hatalı.");
+  store.set("ravn_oturum",{kullanici_adi:k.kullanici_adi}); return temiz(k);
  },
- async logout(){ if(DEMO) localStorage.removeItem("ravn_oturum"); else await sb.auth.signOut()},
- async jobs(){
-  if(DEMO) return store.get("ravn_jobs",[]).sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
-  const {data,error}=await sb.from("jobs").select("*").order("updated_at",{ascending:false}); if(error)throw error; return data;
- },
- async addJob(j){
-  if(DEMO){const n=new Date().toISOString(),r={id:crypto.randomUUID(),durum:"taslak",olusturan:user.id,created_at:n,updated_at:n,...j};const l=store.get("ravn_jobs",[]);l.push(r);store.set("ravn_jobs",l);return r}
-  const {data,error}=await sb.from("jobs").insert(j).select().single(); if(error)throw error; return data;
- },
- async updJob(id,patch){
-  if(DEMO){const l=store.get("ravn_jobs",[]),r=l.find(x=>x.id===id);Object.assign(r,patch,{updated_at:new Date().toISOString()});store.set("ravn_jobs",l);return r}
-  const {data,error}=await sb.from("jobs").update(patch).eq("id",id).select().single(); if(error)throw error; return data;
- },
- async delJob(id){
-  if(DEMO){store.set("ravn_jobs",store.get("ravn_jobs",[]).filter(x=>x.id!==id));return}
-  const {error}=await sb.from("jobs").delete().eq("id",id); if(error)throw error;
- },
- async profiles(){
-  if(DEMO) return store.get("ravn_profiles",[]);
-  const {data,error}=await sb.from("profiles").select("*").order("kullanici_adi"); if(error)throw error; return data;
- },
- canli(cb){
-  if(DEMO){addEventListener("storage",e=>{if(e.key==="ravn_jobs")cb()});return}
-  sb.channel("jobs-degisim").on("postgres_changes",{event:"*",schema:"public",table:"jobs"},cb).subscribe();
- }
+ async logout(){localStorage.removeItem("ravn_oturum")},
+ async jobs(){const {data,error}=await sb.from("jobs").select("*").order("updated_at",{ascending:false}); if(error)throw error; return data},
+ async addJob(j){const {data,error}=await sb.from("jobs").insert({...j,olusturan:user.kullanici_adi}).select().single(); if(error)throw error; return data},
+ async updJob(id,patch){const {data,error}=await sb.from("jobs").update(patch).eq("id",id).select().single(); if(error)throw error; return data},
+ async delJob(id){const {error}=await sb.from("jobs").delete().eq("id",id); if(error)throw error},
+ canli(cb){sb.channel("jobs-degisim").on("postgres_changes",{event:"*",schema:"public",table:"jobs"},cb).subscribe()}
 };
 
 /* ---------- Yardımcılar ---------- */
@@ -287,7 +262,6 @@ const ik=id=>`<svg class="ik"><use href="#i-${id}"/></svg>`;
 let pin="";
 function pinCiz(){$("#pinNok").innerHTML=Array.from({length:6},(_,i)=>`<i class="${i<pin.length?"dolu":""}"></i>`).join("")}
 function girisKur(){
- $("#demoNot").hidden=!DEMO;
  const t=$("#tuslar");t.innerHTML=[1,2,3,4,5,6,7,8,9,"⌫",0,"Giriş"].map(k=>`<button class="tus${k==="Giriş"?" giris-btn":""}" data-k="${k}" aria-label="${k==="⌫"?"Sil":k}">${k}</button>`).join("");
  t.onclick=async e=>{
   const k=e.target.closest("[data-k]")?.dataset.k; if(!k)return;
@@ -372,10 +346,10 @@ function islerKur(){
 }
 
 /* ---------- Hesap ---------- */
-async function hesapYaz(){
- $("#hesapOzet").innerHTML=`<dt>Ad</dt><dd>${esc(user.ad_soyad||user.kullanici_adi)}</dd><dt>Kullanıcı adı</dt><dd>${esc(user.kullanici_adi)}</dd><dt>Rol</dt><dd>${ROL[user.rol]}</dd><dt>Veri</dt><dd>${DEMO?"Bu cihaz (demo)":"Supabase (canlı)"}</dd>`;
+function hesapYaz(){
+ $("#hesapOzet").innerHTML=`<dt>Ad</dt><dd>${esc(user.ad_soyad)}</dd><dt>Kullanıcı adı</dt><dd>${esc(user.kullanici_adi)}</dd><dt>Rol</dt><dd>${ROL[user.rol]}</dd><dt>Veri</dt><dd>Supabase (canlı)</dd>`;
  $("#kullaniciKart").hidden=user.rol!=="yonetici";
- if(user.rol==="yonetici"){try{const p=await api.profiles();$("#kullaniciListe").innerHTML=p.map(x=>`<div class="alan-ust"><span>${esc(x.ad_soyad||x.kullanici_adi)} <small style="color:var(--soluk)">@${esc(x.kullanici_adi)}</small></span><span class="rozet">${ROL[x.rol]}</span></div>`).join("")}catch(e){$("#kullaniciListe").textContent="Liste alınamadı."}}
+ $("#kullaniciListe").innerHTML=KULLANICILAR.map(x=>`<div class="alan-ust"><span>${esc(x.ad_soyad)} <small style="color:var(--soluk)">@${esc(x.kullanici_adi)}</small></span><span class="rozet">${ROL[x.rol]}</span></div>`).join("");
 }
 
 /* ---------- Genel ---------- */
@@ -385,9 +359,9 @@ function sekme(ad){
 }
 function uygAc(){
  $("#giris").hidden=true;$("#uyg").hidden=false;
- $("#modRozet").className="rozet "+(DEMO?"demo":"canli");
- $("#modRozet").innerHTML=ik("cloud").replace('class="ik"','class="ik" style="width:14px;height:14px"')+(DEMO?"Demo":"Canlı");
- $("#kullaniciRozet span").textContent=user.ad_soyad||user.kullanici_adi;
+ $("#modRozet").className="rozet canli";
+ $("#modRozet").innerHTML=ik("cloud").replace('class="ik"','class="ik" style="width:14px;height:14px"')+"Canlı";
+ $("#kullaniciRozet span").textContent=user.ad_soyad;
  hesapYaz();islerYukle();yaz();
 }
 async function basla(){
